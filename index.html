@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title> C Coding</title>
+
+<style>
+body{font-family:Arial;background:#f2f2f2;text-align:center;}
+#box{width:900px;margin:auto;background:white;padding:20px;border-radius:10px;}
+.option{display:block;margin:8px;text-align:left;}
+#timer{font-size:20px;color:red;font-weight:bold;}
+button{padding:10px 20px;margin:10px;}
+textarea{width:100%;border-radius:8px;padding:10px;}
+iframe{border-radius:10px;}
+</style>
+
+<script>
+
+// REGISTERED STUDENTS
+const allowedRegs = [
+"2303732710622024","2303732714922002","2303732722521016",
+"2303732714921022","2303732714921040","2303732710622016",
+"2303732714921015","2303732714922013","2303732714921011",
+"2303732710422021","2303732710422003","0000732722106016",
+"2303732710422014","0000732724149036","2303732710422008",
+"2303732710622026","2303732710622008","2303732712122014"
+];
+
+// RESET ATTEMPTS
+window.onload = function(){
+allowedRegs.forEach(reg=>{
+localStorage.removeItem("attempt_"+reg);
+});
+};
+
+const API="https://script.google.com/macros/s/AKfycbz5tC-Lmb00TgTP_MXC_qKiDGNvqNQfv-BCloN8ckbrPzYJqwyEFY4sVBBTSoLX23-1/exec";
+
+let timeLeft=2400;
+let questions=[];
+let answers={};
+let current=0;
+let regNumber="";
+let timerInterval;
+let violation=false;
+
+// QUESTIONS (same as yours)
+let allQuestions = [ /* KEEP YOUR FULL 50 QUESTIONS HERE (unchanged) */ ];
+
+// START TEST
+function startTest(){
+let reg=document.getElementById("reg").value.trim();
+
+if(!allowedRegs.includes(reg)){
+alert("You are not allowed to attend this test");
+return;
+}
+
+let attempts = localStorage.getItem("attempt_"+reg) || 0;
+
+if(attempts >= 5){
+alert("Maximum 5 attempts reached");
+return;
+}
+
+regNumber=reg;
+attempts = parseInt(attempts) + 1;
+localStorage.setItem("attempt_"+reg, attempts);
+
+beginExam();
+}
+
+// BEGIN
+function beginExam(){
+questions = shuffle(allQuestions);
+document.getElementById("login").style.display="none";
+document.getElementById("test").style.display="block";
+enableAntiCheat();
+startTimer();
+loadQuestion();
+}
+
+// SHUFFLE
+function shuffle(arr){
+let a=[...arr];
+for(let i=a.length-1;i>0;i--){
+let j=Math.floor(Math.random()*(i+1));
+[a[i],a[j]]=[a[j],a[i]];
+}
+return a;
+}
+
+// TIMER
+function startTimer(){
+timerInterval=setInterval(()=>{
+timeLeft--;
+let min=Math.floor(timeLeft/60);
+let sec=timeLeft%60;
+document.getElementById("timer").innerText =
+"Time Left: "+min+"m "+sec+"s";
+if(timeLeft<=0) submitTest();
+},1000);
+}
+
+// LOAD QUESTION
+function loadQuestion(){
+let q=questions[current];
+let html="<h3>Question "+(current+1)+" / "+questions.length+"</h3>";
+html+="<p>"+q.q+"</p>";
+
+q.options.forEach(o=>{
+html+=`<label class="option">
+<input type="radio" name="opt" value="${o}"> ${o}
+</label>`;
+});
+
+document.getElementById("question").innerHTML=html;
+
+if(answers[current]){
+document.querySelectorAll('input[name="opt"]').forEach(r=>{
+if(r.value===answers[current]) r.checked=true;
+});
+}
+}
+
+// NEXT
+function next(){
+let opt=document.querySelector('input[name="opt"]:checked');
+if(!opt){ alert("Select answer"); return; }
+
+answers[current]=opt.value;
+current++;
+
+if(current>=questions.length){
+submitTest();
+return;
+}
+loadQuestion();
+}
+
+// SCORE
+function calculateScore(){
+let score=0;
+questions.forEach((q,i)=>{
+if(answers[i]){
+if(answers[i]===q.answer) score+=1;
+else score-=0.25;
+}
+});
+return score.toFixed(2);
+}
+
+// ANTI CHEAT
+function enableAntiCheat(){
+document.addEventListener("visibilitychange",()=>{
+if(document.hidden){
+violation=true;
+alert("Tab switch detected!");
+submitTest();
+}
+});
+document.addEventListener("copy",e=>e.preventDefault());
+document.addEventListener("paste",e=>e.preventDefault());
+document.addEventListener("contextmenu",e=>e.preventDefault());
+
+setInterval(()=>{
+if(window.outerWidth - window.innerWidth > 150){
+violation=true;
+submitTest();
+}
+},1000);
+}
+
+// SUBMIT
+function submitTest(){
+clearInterval(timerInterval);
+let score=calculateScore();
+
+let code = document.getElementById("cCode")?.value || "";
+
+document.body.innerHTML="<h2>Submitting...</h2>";
+
+if(API){
+fetch(API,{
+method:"POST",
+body:JSON.stringify({
+register:regNumber,
+score:score,
+violation:violation,
+answers:JSON.stringify(answers),
+code: code
+})
+});
+}
+
+setTimeout(()=>{
+document.body.innerHTML="<h2>Submitted</h2><h3>Score: "+score+"</h3>";
+},1000);
+}
+
+</script>
+</head>
+
+<body>
+
+<div id="box">
+
+<!-- LOGIN -->
+<div id="login">
+<h2>Enter Register Number</h2>
+<input type="text" id="reg" placeholder="Register Number">
+<br><br>
+<button onclick="startTest()">Start Test</button>
+</div>
+
+<!-- TEST -->
+<div id="test" style="display:none;">
+
+<div id="timer"></div>
+<div id="question"></div>
+
+<button onclick="next()">Next</button>
+
+<hr>
+
+<!-- ✅ C COMPILER SECTION -->
+<h3>C Programming Section</h3>
+
+<iframe 
+src="https://www.programiz.com/c-programming/online-compiler/" 
+width="100%" height="500">
+</iframe>
+
+<h4>Question: Write a program to calculate overtime pay of 10 employees. Overtime is paid at the rate of Rs. 12.00 per hour for every hour worked above 40 hours. Assume that employees do not work for fractional part of an hour.</h4>
+<textarea id="cCode" rows="10"></textarea>
+<h4>Question: Write a program to find the factorial value of any number entered through the keyboard.</h4>
+<textarea id="cCode" rows="10"></textarea>
+<h4>Question: Write a program to print all the ASCII values and their equivalent characters using a while loop. The ASCII values vary from 0 to 255.</h4>
+<textarea id="cCode" rows="10"></textarea>
+<h4>Question:Write a program for a matchstick game being played between the computer and a user. Your program should ensure that the computer always wins. Rules for the game are as follows:
+− There are 21 matchsticks.
+− The computer asks the player to pick 1, 2, 3, or 4 matchsticks.
+− After the person picks, the computer does its picking.
+− Whoever is forced to pick up the last matchstick loses the game.</h4>
+<textarea id="cCode" rows="10"></textarea>
+<h4>Question:Write a program which to find the grace marks for a student using switch. The user should enter the class obtained by the student and the number of subjects he has failed in.
+− If the student gets first class and the number of subjects he failed in is greater than 3, then he does not get any grace. If the number of subjects he failed in is less than or equal to 3 then the grace is of 5 marks per subject.
+− If the student gets second class and the number of subjects he failed in is greater than 2, then he does not get any grace. If the number of subjects he failed in is less than or equal to 2 then the grace is of 4 marks per subject.
+− If the student gets third class and the number of subjects he failed in is greater than 1, then he does not get any grace. If the number of subjects he failed in is equal to 1 then the grace is of 5 marks per subject</h4>
+<textarea id="cCode" rows="10"></textarea>
+<h4>A 5-digit positive integer is entered through the keyboard, write a function to calculate sum of digits of the 5-digit number:
+(1) Without using recursion
+(2) Using recursion</h4>
+<textarea id="cCode" rows="10"></textarea>
+<h4>Write a function to find the binary equivalent of a given decimal integer and display it.</h4>
+<textarea id="cCode" rows="10"></textarea>
+<h4>A 6 x 6 matrix is entered through the keyboard and stored in a 2-dimensional array mat[7][7]. Write a program to obtain the Determinant values of this matrix.</h4>
+<textarea id="cCode" rows="10"></textarea>
+<h4>Write a function to find the norm of a matrix. The norm is defined as the square root of the sum of squares of all elements in the matrix.</h4>
+<textarea id="cCode" rows="10"></textarea>
+</div>
+
+</div>
+
+</body>
+</html>
